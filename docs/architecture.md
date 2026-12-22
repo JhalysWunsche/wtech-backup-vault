@@ -1,6 +1,6 @@
 # Arquitetura — Wtech Backup Vault (Proxmox + Terraform + Ansible)
 
-Este documento descreve a arquitetura **real em operação** do servidor interno de backups de clientes (pré/pós-formatação) da **Wtech / Wtechinfo**, provisionado via **Terraform** (`bpg/proxmox` `v0.124.0`) e configurado via **Ansible** (`ansible-core 2.20.1`).
+Este documento descreve a arquitetura **real em operação** do servidor interno de backups de clientes (pré/pós-formatação) da **Wtechinfo**, provisionado via **Terraform** (`bpg/proxmox` `v0.124.0`) e configurado via **Ansible** (`ansible-core 2.20.1`).
 
 > **Escopo de rede:** serviço estritamente interno na LAN `192.168.100.0/24`, **sem exposição pública** na internet.
 
