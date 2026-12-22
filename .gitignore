@@ -1,0 +1,87 @@
+# ============================================================
+# Terraform
+# ============================================================
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# ============================================================
+# Ansible
+# ============================================================
+*.retry
+ansible/inventory.ini
+ansible/inventory.yml
+ansible/inventory.yaml
+ansible/host_vars/*
+!ansible/host_vars/*.example
+ansible/group_vars/*
+!ansible/group_vars/*.example
+.vault_pass*
+vault_pass*
+
+# ============================================================
+# Segredos, chaves e credenciais
+# ============================================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.ppk
+*.p12
+*.pfx
+*.kdbx
+id_rsa*
+id_ed25519*
+id_ecdsa*
+secrets.*
+*.secret
+*.token
+credentials.json
+
+# ============================================================
+# Dados reais de clientes e arquivos de backup
+# ============================================================
+backups/
+clientes/
+srv/
+*.tar
+*.tar.gz
+*.tgz
+*.tar.zst
+*.zip
+*.7z
+*.rar
+*.bak
+*.iso
+*.img
+*.vma
+*.vma.zst
+*.vma.gz
+*.qcow2
+
+# ============================================================
+# Logs, sistema operacional e editor
+# ============================================================
+logs/
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
