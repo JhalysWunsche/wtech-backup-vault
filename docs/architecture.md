@@ -99,6 +99,13 @@ Enquanto a fonte **Fortrek 200W** estiver em uso, o host deve operar com **apena
 | **Acesso SMB** | `\\192.168.100.220\clientes` → `/srv/backups/clientes` (usuário `wtech`, `nologin`) |
 | **Acesso SSH** | `root@192.168.100.220` — **exclusivo por chave `ed25519`** |
 
+### Decisão Técnica (ADR): Por que Debian 12 (Bookworm)?
+- **Alinhamento com o Proxmox VE:** o host é baseado em Debian; manter host e LXC na mesma família unifica `apt`, `systemd`, logs e troubleshooting.
+- **Baixo overhead:** a imagem oficial `debian-12-standard` subiu ocupando apenas **544 MB em disco (`5%` de `12 GiB`)**, preservando RAM e CPU no Celeron G1820 / 8 GB DDR3 para o Samba e demais LXCs.
+- **Estabilidade previsível:** pacotes estáveis e maduros (`samba 4.17.12-Debian`), recebendo patches de segurança via `unattended-upgrades` sem mudanças bruscas.
+- **Suporte nativo em LXC e Ansible:** template oficial no `pveam`, Python 3 pronto e compatibilidade direta com os módulos `ansible.builtin.*`.
+- **Equilíbrio vs alternativas:** mais leve que o Ubuntu Server (evita pacotes extras sem ganho para um container Samba/SSH/UFW/cron) e com menos atrito operacional que o Alpine Linux (`glibc`/`systemd` vs `musl`/`OpenRC`).
+
 ---
 
 ## Camadas de Segurança
