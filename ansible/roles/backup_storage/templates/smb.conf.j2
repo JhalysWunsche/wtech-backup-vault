@@ -1,0 +1,39 @@
+[global]
+   workgroup = WORKGROUP
+   server string = Wtech Backup Vault
+   server role = standalone server
+
+   # Segurança e compatibilidade Windows (SMB1 e NetBIOS desabilitados)
+   server min protocol = {{ smb_min_protocol }}
+   disable netbios = yes
+   smb ports = 445
+   map to guest = never
+   restrict anonymous = 2
+
+   # Restringe acesso à rede interna
+   hosts allow = 127.0.0.1 {{ allowed_cidr }}
+   hosts deny = 0.0.0.0/0
+
+   # Logging
+   log file = /var/log/samba/log.%m
+   max log size = 1000
+   logging = file
+   log level = 1
+
+   # Desabilita impressoras
+   load printers = no
+   printing = bsd
+   printcap name = /dev/null
+   disable spoolss = yes
+
+[{{ smb_share_name }}]
+   comment = Wtech Backups de Clientes (Pre/Pos-Formatacao)
+   path = {{ backup_clients_dir }}
+   browsable = yes
+   read only = no
+   guest ok = no
+   valid users = {{ smb_user }}
+   force user = {{ smb_user }}
+   force group = {{ smb_group }}
+   create mask = 0660
+   directory mask = 0770

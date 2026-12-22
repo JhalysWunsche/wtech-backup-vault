@@ -1,0 +1,10 @@
+---
+- name: Restart smbd
+  ansible.builtin.service:
+    name: smbd
+    state: restarted
+
+- name: Reload ssh
+  ansible.builtin.service:
+    name: ssh
+    state: reloaded

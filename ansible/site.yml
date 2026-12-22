@@ -1,0 +1,13 @@
+---
+- name: Configure Wtech Backup Vault (SMB, Hardening and Audit)
+  hosts: backup_vault
+  become: true
+
+  vars_prompt:
+    - name: smb_password
+      prompt: "Defina a senha do usuário SMB 'wtech' (não será salva no Git)"
+      private: true
+      confirm: true
+
+  roles:
+    - backup_storage

@@ -1,0 +1,194 @@
+---
+- name: Validate SMB password is provided
+  ansible.builtin.assert:
+    that:
+      - smb_password is defined
+      - smb_password | length >= 8
+    fail_msg: "A senha SMB deve ter pelo menos 8 caracteres."
+    quiet: true
+
+- name: Update apt cache and install required packages
+  ansible.builtin.apt:
+    name:
+      - samba
+      - ufw
+      - openssh-server
+      - unattended-upgrades
+      - cron
+      - findutils
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Enable automatic security updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+- name: Create SMB operator group
+  ansible.builtin.group:
+    name: "{{ smb_group }}"
+    system: true
+    state: present
+
+- name: Create SMB operator user (no interactive shell)
+  ansible.builtin.user:
+    name: "{{ smb_user }}"
+    group: "{{ smb_group }}"
+    shell: /usr/sbin/nologin
+    create_home: false
+    system: true
+    state: present
+
+- name: Ensure backup directories exist with restricted permissions
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ backup_root }}", owner: "root", group: "root", mode: "0755" }
+    - { path: "{{ backup_clients_dir }}", owner: "{{ smb_user }}", group: "{{ smb_group }}", mode: "0770" }
+    - { path: "/var/lib/wtech-backup", owner: "root", group: "root", mode: "0755" }
+
+- name: Deploy hardened Samba configuration
+  ansible.builtin.template:
+    src: smb.conf.j2
+    dest: /etc/samba/smb.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: "testparm -s %s"
+  notify: Restart smbd
+
+- name: Set Samba password for operator user
+  ansible.builtin.shell: |
+    set -euo pipefail
+    printf '%s\n%s\n' "$SMB_PASS" "$SMB_PASS" | smbpasswd -a -s "{{ smb_user }}"
+    smbpasswd -e "{{ smb_user }}"
+  args:
+    executable: /bin/bash
+  environment:
+    SMB_PASS: "{{ smb_password }}"
+  no_log: true
+  changed_when: true
+
+- name: Disable nmbd (NetBIOS not used)
+  ansible.builtin.service:
+    name: nmbd
+    enabled: false
+    state: stopped
+  failed_when: false
+
+- name: Ensure smbd is enabled and running
+  ansible.builtin.service:
+    name: smbd
+    enabled: true
+    state: started
+
+- name: Check authorized_keys exists before hardening SSH
+  ansible.builtin.stat:
+    path: /root/.ssh/authorized_keys
+  register: root_authorized_keys
+
+- name: Abort SSH hardening if no authorized_keys found
+  ansible.builtin.assert:
+    that:
+      - root_authorized_keys.stat.exists
+      - root_authorized_keys.stat.size > 0
+    fail_msg: "/root/.ssh/authorized_keys está vazio ou ausente; abortando para evitar bloqueio de acesso SSH."
+
+- name: Ensure sshd_config.d directory exists
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy SSH hardening drop-in
+  ansible.builtin.template:
+    src: 99-wtech-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/99-wtech-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload ssh
+
+- name: Validate full SSH server configuration
+  ansible.builtin.command: /usr/sbin/sshd -t
+  changed_when: false
+
+- name: Deploy backup audit script (safe mode - alert only)
+  ansible.builtin.template:
+    src: wtech-backup-audit.sh.j2
+    dest: /usr/local/sbin/wtech-backup-audit.sh
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Deploy MOTD script for backup vault status
+  ansible.builtin.template:
+    src: 99-wtech-backup-status.j2
+    dest: /etc/update-motd.d/99-wtech-backup-status
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Schedule daily backup audit cron job
+  ansible.builtin.cron:
+    name: "Wtech backup retention and disk audit"
+    minute: "{{ audit_cron_minute }}"
+    hour: "{{ audit_cron_hour }}"
+    user: root
+    job: "/usr/local/sbin/wtech-backup-audit.sh"
+
+- name: Ensure cron service is enabled and running
+  ansible.builtin.service:
+    name: cron
+    enabled: true
+    state: started
+
+- name: Run initial backup audit to populate MOTD summary
+  ansible.builtin.command: /usr/local/sbin/wtech-backup-audit.sh
+  changed_when: false
+
+- name: Configure UFW firewall restricted to LAN
+  when: enable_ufw | bool
+  block:
+    - name: Set UFW default deny incoming
+      ansible.builtin.command: ufw default deny incoming
+      register: ufw_def_in
+      changed_when: "'changed' in ufw_def_in.stdout"
+
+    - name: Set UFW default allow outgoing
+      ansible.builtin.command: ufw default allow outgoing
+      register: ufw_def_out
+      changed_when: "'changed' in ufw_def_out.stdout"
+
+    - name: Allow SSH from LAN only
+      ansible.builtin.command: "ufw allow from {{ allowed_cidr }} to any port 22 proto tcp comment 'Wtech SSH LAN'"
+      register: ufw_ssh
+      changed_when: "'Rule added' in ufw_ssh.stdout or 'Rules updated' in ufw_ssh.stdout"
+
+    - name: Allow SMB from LAN only
+      ansible.builtin.command: "ufw allow from {{ allowed_cidr }} to any port 445 proto tcp comment 'Wtech SMB LAN'"
+      register: ufw_smb
+      changed_when: "'Rule added' in ufw_smb.stdout or 'Rules updated' in ufw_smb.stdout"
+
+    - name: Enable UFW
+      ansible.builtin.command: ufw --force enable
+      register: ufw_enable
+      changed_when: "'enabled on system startup' in ufw_enable.stdout"
+  rescue:
+    - name: Warn if UFW cannot run inside unprivileged LXC
+      ansible.builtin.debug:
+        msg: >-
+          Aviso: UFW não pôde ser habilitado dentro do LXC unprivileged.
+          Aplique as mesmas regras (22/tcp e 445/tcp de {{ allowed_cidr }}) no Firewall do Proxmox (Datacenter/CT 103).

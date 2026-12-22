@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BACKUP_ROOT="{{ backup_root }}"
+CLIENTS_DIR="{{ backup_clients_dir }}"
+RETENTION_DAYS="{{ retention_days }}"
+WARN_PERCENT="{{ disk_warn_percent }}"
+LOG_FILE="{{ audit_log_path }}"
+SUMMARY_FILE="{{ audit_summary_path }}"
+
+TIMESTAMP="$(date '+%Y-%m-%d %H:%M:%S')"
+DISK_LINE="$(df -Ph "${BACKUP_ROOT}" | awk 'NR==2 {print $0}')"
+DISK_USED_PCT="$(df -P "${BACKUP_ROOT}" | awk 'NR==2 {gsub("%","",$5); print $5}')"
+DISK_AVAIL="$(df -Ph "${BACKUP_ROOT}" | awk 'NR==2 {print $4}')"
+DISK_TOTAL="$(df -Ph "${BACKUP_ROOT}" | awk 'NR==2 {print $2}')"
+
+OLD_DIRS="$(find "${CLIENTS_DIR}" -mindepth 1 -maxdepth 1 -type d -mtime +"${RETENTION_DAYS}" -printf '%f\n' | sort || true)"
+OLD_COUNT=0
+if [[ -n "${OLD_DIRS}" ]]; then
+  OLD_COUNT="$(echo "${OLD_DIRS}" | wc -l | tr -d ' ')"
+fi
+
+ALERT_STATUS="OK"
+if (( DISK_USED_PCT >= WARN_PERCENT )); then
+  ALERT_STATUS="ALERTA_DISCO_${DISK_USED_PCT}%"
+fi
+
+{
+  echo "[${TIMESTAMP}] STATUS=${ALERT_STATUS} USO=${DISK_USED_PCT}% LIVRE=${DISK_AVAIL}/${DISK_TOTAL} PASTAS_MAIS_${RETENTION_DAYS}D=${OLD_COUNT}"
+  if [[ -n "${OLD_DIRS}" ]]; then
+    echo "  Pastas acima de ${RETENTION_DAYS} dias (modo seguro - nao removidas):"
+    while IFS= read -r dir; do
+      [[ -n "${dir}" ]] && echo "    - ${dir}"
+    done <<< "${OLD_DIRS}"
+  fi
+} >> "${LOG_FILE}"
+
+{
+  echo "=== Wtech Backup Vault Status (${TIMESTAMP}) ==="
+  echo "Disco ${BACKUP_ROOT}: ${DISK_USED_PCT}% usado (${DISK_AVAIL} livre de ${DISK_TOTAL})"
+  if (( DISK_USED_PCT >= WARN_PERCENT )); then
+    echo "ALERTA: Ocupacao >= ${WARN_PERCENT}%! Libere espaco ou mova backups para midia externa."
+  fi
+  echo "Pastas em clientes/ com mais de ${RETENTION_DAYS} dias: ${OLD_COUNT} (modo seguro: sem exclusao automatica)"
+  if [[ -n "${OLD_DIRS}" ]]; then
+    while IFS= read -r dir; do
+      [[ -n "${dir}" ]] && echo "  - ${dir}"
+    done <<< "${OLD_DIRS}"
+  fi
+  echo "Log completo: ${LOG_FILE}"
+} > "${SUMMARY_FILE}"

@@ -1,0 +1,25 @@
+# Copie para terraform.tfvars (ignorado pelo Git) e preencha os valores reais.
+
+proxmox_endpoint  = "https://192.168.100.X:8006/"
+proxmox_api_token = "USUARIO@pam!NOME_DO_TOKEN=SEGREDO"
+proxmox_insecure  = true
+
+node_name            = "pve"
+datastore_id         = "local-lvm"
+ct_template_file_id  = "local:vztmpl/debian-12-standard_12.12-1_amd64.tar.zst"
+
+ct_vmid             = 103
+ct_hostname         = "wtech-backup-vault"
+ct_cpu_cores        = 1
+ct_memory_mb        = 1024
+ct_swap_mb          = 512
+rootfs_size_gb      = 12
+backup_disk_size_gb = 500
+
+network_bridge = "vmbr0"
+ct_ip_cidr     = "192.168.100.220/24"
+ct_gateway     = "192.168.100.1"
+ct_dns         = "192.168.100.210"
+
+# Cole aqui o conteúdo do seu ~/.ssh/id_ed25519.pub
+ssh_public_key = "ssh-ed25519 AAAA... wtech-backup-vault"

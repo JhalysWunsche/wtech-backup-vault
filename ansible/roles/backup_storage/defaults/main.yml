@@ -1,0 +1,19 @@
+---
+backup_root: /srv/backups
+backup_clients_dir: /srv/backups/clientes
+
+smb_user: wtech
+smb_group: wtech
+smb_share_name: clientes
+smb_min_protocol: SMB2_10
+
+allowed_cidr: "192.168.100.0/24"
+retention_days: 30
+disk_warn_percent: 80
+
+audit_log_path: /var/log/wtech-backup-audit.log
+audit_summary_path: /var/lib/wtech-backup/summary.txt
+audit_cron_hour: "7"
+audit_cron_minute: "0"
+
+enable_ufw: true
