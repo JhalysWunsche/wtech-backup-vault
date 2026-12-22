@@ -1,6 +1,6 @@
 # Wtech Backup Vault (Proxmox + Terraform + Ansible)
 
-Servidor interno de **armazenamento de backups de clientes (pré/pós-formatação)** da **Wtech / Wtechinfo**, provisionado como código (IaC) sobre **Proxmox VE `9.2.21`** com **Terraform** (`bpg/proxmox` `v0.124.0`) e configurado com **Ansible** (`ansible-core 2.20.1`).
+Servidor interno de **armazenamento de backups de clientes (pré/pós-formatação)** da **Wtechinfo**, provisionado como código (IaC) sobre **Proxmox VE `9.2.21`** com **Terraform** (`bpg/proxmox` `v0.124.0`) e configurado com **Ansible** (`ansible-core 2.20.1`).
 
 > **Status:** em operação e validado na LAN interna (`192.168.100.0/24`).
 > **Aviso de segurança:** este repositório é reprodutível e voltado a portfólio. Nenhum segredo, token de API, chave privada, arquivo `.tfstate`, `terraform.tfvars`, inventário real ou dado de cliente deve ser versionado aqui. Não há exposição pública na internet.
