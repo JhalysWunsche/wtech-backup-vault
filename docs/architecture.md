@@ -119,7 +119,11 @@ Enquanto a fonte **Fortrek 200W** estiver em uso, o host deve operar com **apena
    - `PermitRootLogin prohibit-password`, `X11Forwarding no`, `AllowAgentForwarding no`.
    - O Ansible valida a existência de `/root/.ssh/authorized_keys` e executa `sshd -t` antes de recarregar o serviço.
 4. **Atualizações automáticas:** `unattended-upgrades` habilitado via `/etc/apt/apt.conf.d/20auto-upgrades`.
-5. **Governança de segredos:**
+5. **Hardening do host Proxmox (`pve`):**
+   - **TOTP (2FA)** recomendado/ativado na conta `root@pam` com **Recovery Keys** guardadas offline (não afeta o API Token do Terraform nem SSH por chave).
+   - **`pve-firewall`** no nível de Datacenter com `Input Policy: DROP`, liberando `8006/tcp` (Web/API) e `22/tcp` (SSH) apenas para a LAN `192.168.100.0/24` (ou `/32` do PC de administração).
+   - `rpcbind` (`111/tcp` e `111/udp`) pode ser desabilitado no host caso não seja utilizado armazenamento NFS.
+6. **Governança de segredos:**
    - `terraform.tfvars`, `*.tfstate*`, `.terraform/`, `ansible/inventory.ini`, chaves privadas e arquivos de backup permanecem fora do Git (`.gitignore`).
    - A senha SMB é informada interativamente via `vars_prompt` no Ansible e passada ao `smbpasswd` por variável de ambiente com `no_log: true`.
 

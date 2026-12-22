@@ -40,11 +40,13 @@ Consulte a documentação completa em:
 ```text
 wtech-backup-vault/
 ├── .gitignore
+├── LICENSE
 ├── README.md
 ├── docs/
 │   ├── architecture.md
 │   └── retention-policy.md
 ├── terraform/
+│   ├── .terraform.lock.hcl
 │   ├── versions.tf
 │   ├── providers.tf
 │   ├── variables.tf
@@ -162,5 +164,6 @@ cat /var/lib/wtech-backup/summary.txt   # resumo atualizado da auditoria
 - [x] Configurar Samba SMB2+, SSH key-only, UFW, `unattended-upgrades`, cron de auditoria e MOTD via Ansible
 - [x] Validar acesso real na bancada Windows (`\\192.168.100.220\clientes`)
 - [x] Documentar arquitetura e política de retenção em `docs/` e atualizar `README.md`
+- [x] Adicionar hardening no host Proxmox (TOTP 2FA em `root@pam` e regras do `pve-firewall` restritas à LAN)
 - [ ] **Evolução de hardware:** trocar fonte Fortrek 200W por ATX moderna (PFC ativo, DC-DC, 450–650 W) e adicionar segundo HD para redundância
 - [ ] **Observabilidade (opcional):** adicionar notificação externa (Telegram/Discord) para alertas de disco ≥ 80%

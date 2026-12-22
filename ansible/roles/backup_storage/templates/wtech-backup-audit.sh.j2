@@ -9,7 +9,6 @@ LOG_FILE="{{ audit_log_path }}"
 SUMMARY_FILE="{{ audit_summary_path }}"
 
 TIMESTAMP="$(date '+%Y-%m-%d %H:%M:%S')"
-DISK_LINE="$(df -Ph "${BACKUP_ROOT}" | awk 'NR==2 {print $0}')"
 DISK_USED_PCT="$(df -P "${BACKUP_ROOT}" | awk 'NR==2 {gsub("%","",$5); print $5}')"
 DISK_AVAIL="$(df -Ph "${BACKUP_ROOT}" | awk 'NR==2 {print $4}')"
 DISK_TOTAL="$(df -Ph "${BACKUP_ROOT}" | awk 'NR==2 {print $2}')"
